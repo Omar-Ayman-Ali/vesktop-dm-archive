@@ -148,7 +148,7 @@ export default definePlugin({
     description:
         "Discovers closed DMs, old chats, Group DMs, and deleted-account conversations and makes them browsable in a native full-stage or split-view DM Archive workspace.",
     tags: ["Friends", "Organisation"],
-    authors: [{ name: "DMArchive", id: 0n }],
+    authors: [{ name: "Omar Ayman Ali", id: 0n }],
     settings,
     startAt: StartAt.WebpackReady,
     settingsAboutComponent: SettingsAbout,

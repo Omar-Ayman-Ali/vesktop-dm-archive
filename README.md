@@ -1,41 +1,101 @@
 # DMArchive
 
-A standalone Vencord / Vesktop userplugin that discovers **closed DMs, old chats, Group DMs, and deleted-account conversations** and gives you a fast, Discord-native **DM Archive** workspace to scroll through all of them effortlessly.
+**Find the DMs you closed, even with deleted accounts, and browse them without reopening them.**
 
-## Placement & Workspace
+A [Vencord](https://github.com/Vendicated/Vencord) / [Vesktop](https://github.com/Vencord/Vesktop) userplugin that adds a **DM Archive** page under **Friends**.
 
-- **Top of DM Sidebar (under Friends)** — Adds a native **DM Archive** navigation item right beneath **Friends** with a live archived count badge and active scan indicator (no scrolling past open DMs to reach it). Includes an automatic top-of-DM-list fallback and zero conflict with `PinDMs`.
-- **Global Titlebar Button & Shortcut** — Quick-toggle icon in Discord's top titlebar plus `Ctrl+Shift+A` (and `/dmarchive`) so you can jump into or return to your exact scroll position from anywhere in Discord.
-- **Full-Stage Native View** — Opens flush over Discord's main content pane (matching Discord's native **Friends** and **Message Requests** pages) with modern Visual Refresh tokens, Year dividers, 60fps virtualized scrolling, message preview snippets, hover quick-actions, and full keyboard navigation (`↑`/`↓`, `Enter`, `/`, `Esc`).
-- **Split / Side-by-Side View (`◫`)** — Toggle Split View to dock DM Archive beside the live chat pane so you can click down row-by-row through dozens of old or `Deleted User` chats without losing your scroll spot.
-- **Unified Live Discovery** — Scan progress, Pause/Resume/Stop controls, depth presets, metadata enrichment, Discord Data Package import (`.zip` / `index.json`), and manual ID resolution are built right into the workspace header and Manage popover—watching discovered DMs stream in live as you scroll.
+> [!WARNING]
+> **Use this at your own risk.** Scans send automated requests from your account, which can break Discord's Terms of Service and may get it limited or banned. Scans are paced and stop if Discord asks for a CAPTCHA, but that does not remove the risk.
 
-## Fast Read-Only Discovery
+[Install](#install) · [Features](#features) · [Settings](#settings) · [How it works](#how-it-works)
 
-- **Instant 0ms Local Seeding** — Harvests Discord's local disk cache, `ChannelStore`, `ReadStateStore`, `UserGuildSettingsStore`, `UserSettingsProtoStore`, `MessageRequestStore`, `RelationshipStore`, `UserAffinitiesStore`, `DraftStore`, and optional local caches with zero API calls.
-- **Adaptive 5-Tab Incremental Timeline Scan** — Runs a read-only multi-facet `POST /users/@me/messages/search/tabs` sweep first, remembers covered time ranges and negative IDs in IndexedDB so repeat scans finish in seconds, and uses strict ReadState/Affinity mop-up while honoring Discord rate limits (hard `>= 500ms` floor) and halting immediately on CAPTCHA/auth blocks.
-- **Zero-Mutation Opening** — Clicking any archived or deleted-account DM calls read-only `GET /channels/{id}`, hydrates the channel locally for the session, and loads history without calling `POST /users/@me/channels` or evicting open DMs. Right-click a non-deleted 1-on-1 DM and pick **Re-open in Discord Open DMs** to explicitly promote it back.
+## Features
 
-## Usage
+- **Find old chats:** closed DMs, group DMs and conversations with deleted accounts, in one searchable list.
+- **Read without reopening:** opening an archived chat doesn't add it back to your open DMs on Discord. To bring one back, right-click it and choose **Re-open in Discord Open DMs**.
+- **Browse side by side:** Split View keeps the list next to the chat, so you never lose your place.
+- **Control the scan:** pause, resume or stop it while results appear live. Later scans skip what's already covered.
+- **Fill in the gaps:** import your Discord Data Package, or add a channel or user ID by hand.
 
-1. Build Vencord from `/home/arslan/Documents/Vencord`:
+DMArchive can only open chats that Discord still lets your account access.
+
+## Install
+
+Userplugins need a Vencord build from source. You need Git, Node.js 22 or newer, and [pnpm](https://pnpm.io/installation).
+
+1. Get Vencord and this plugin:
+
    ```bash
-   pnpm build --dev
+   git clone https://github.com/Vendicated/Vencord.git
+   cd Vencord
+   git clone https://github.com/Omar-Ayman-Ali/vesktop-dm-archive.git src/userplugins/dmArchive
    ```
-2. Restart or reload Vesktop and enable **DMArchive** in **Settings → Vencord → Plugins**.
-3. Click **DM Archive** under **Friends** (or the top titlebar icon, or press `Ctrl+Shift+A`).
+
+2. Build Vencord:
+
+   ```bash
+   pnpm install
+   pnpm build
+   ```
+
+3. Load your build:
+   - **Vesktop:** go to **Settings → Vesktop Settings → Developer Options → Vencord Location** and select the `Vencord/dist` folder.
+   - **Discord desktop:** run `pnpm inject` and pick your Discord installation.
+
+4. Restart the app and enable **DMArchive** in **Settings → Vencord → Plugins**.
+
+To update, run `git pull` in `src/userplugins/dmArchive` and rebuild.
+
+## Use it
+
+Click **DM Archive** under **Friends**, use the titlebar icon, or run `/dmarchive`. Then start a scan from the page header.
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+Shift+A` | Open or close DM Archive (when you aren't typing in a text box) |
+| `↑` / `↓` | Move through the list |
+| `Enter` | Open the selected chat |
+| `/` | Search the archive |
+| `Esc` | Clear the search, then close |
 
 ## Settings
 
-- **Show Sidebar Nav Button** (`true`) — Show the DM Archive button under Friends in the DM sidebar.
-- **Show Titlebar Button** (`true`) — Show the quick-toggle icon in the top titlebar.
-- **Default View Mode** (`stage`) — Open in **Full Stage** or **Split View** by default.
-- **Close On Chat Open** (`true`) — Automatically close Full Stage mode after clicking a chat (Split View stays docked).
-- **Enable Shortcut** (`true`) — Toggle DM Archive with `Ctrl+Shift+A`.
-- **Auto-seed from Local Stores** (`true`) — Seed local Discord caches on startup with no network calls.
-- **Keep Clicked in Place** (`true`) — Keep session-opened archived DMs inside the archive list while browsing.
-- **Show Date Labels** (`true`) — Show compact date labels with full timestamp tooltips.
-- **Show Source Badges** (`true`) — Show `Deleted` / `Group` / `Closed` pills on archived rows.
-- **Default Scan Depth** (`fast`) — `fast`, `deep`, or `exhaustive`.
-- **Search Delay (ms)** (`600`) — Minimum start-to-start delay between timeline search requests (clamped `>= 500ms`).
-- **Max Cached DMs** (`10000`) — Maximum archived DMs persisted in IndexedDB.
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `showSidebarNavButton` | On | Shows DM Archive under Friends |
+| `showTitlebarButton` | On | Shows the titlebar icon |
+| `defaultViewMode` | Full Stage | Opens in Full Stage or Split View |
+| `closeOnChatOpen` | On | Closes Full Stage after you open a chat |
+| `enableShortcut` | On | Enables `Ctrl+Shift+A` |
+| `autoSeedFromLocalStores` | On | Fills the archive from local Discord data at startup, with no network calls |
+| `keepClickedInPlace` | On | Keeps opened chats in the list while you browse |
+| `showDateLabels` | On | Shows dates on rows |
+| `showSourceBadges` | On | Shows Deleted, Group and Closed labels |
+| `defaultScanDepth` | Fast | Fast, Deep or Exhaustive |
+| `searchDelayMs` | 600 | Delay between timeline searches, 500 ms minimum |
+| `maxCachedDms` | 10000 | How many archived DMs to keep |
+
+## Your data
+
+The archive is stored on your device. It includes names, dates and short previews of the latest messages. To erase it, open the Manage menu and choose **Reset**. This doesn't delete anything from Discord.
+
+## How it works
+
+1. **Local data:** collects DMs that your Discord client already knows about.
+2. **Timeline search:** searches your message history in time windows and remembers the ones it has covered.
+3. **Lookups:** checks the remaining known channels and friends one by one.
+
+Scanning and opening chats only read from Discord. The one action that changes your DM list is **Re-open in Discord Open DMs**.
+
+## Related plugins
+
+- [FastSearch](https://github.com/Omar-Ayman-Ali/vesktop-fast-search): faster message search with filters
+- [MessageManager](https://github.com/Omar-Ayman-Ali/vencord-message-manager): bulk-delete, edit and export messages
+
+## Feedback
+
+Found a bug or missing something? [Open an issue](https://github.com/Omar-Ayman-Ali/vesktop-dm-archive/issues).
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE). Not affiliated with Discord or Vencord.
