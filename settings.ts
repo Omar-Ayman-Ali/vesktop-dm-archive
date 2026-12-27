@@ -68,8 +68,8 @@ export const settings = definePluginSettings({
         type: OptionType.SELECT,
         description: "Default scan depth for cross-DM timeline discovery",
         options: [
-            { label: "Fast (~10–25s)", value: "fast", default: true },
-            { label: "Deep (~45–110s)", value: "deep" },
+            { label: "Fast (coarser)", value: "fast", default: true },
+            { label: "Deep", value: "deep" },
             { label: "Exhaustive", value: "exhaustive" },
         ],
     },

@@ -687,8 +687,7 @@ interface MopUpCandidates {
 
 function collectFilteredMopUpCandidates(
     currentUserId: string | undefined,
-    openIds: ReadonlySet<string>,
-    readStateCap: number
+    openIds: ReadonlySet<string>
 ): MopUpCandidates {
     const snap = getArchiveSnapshot();
     const scanMeta = getScanMeta();
@@ -764,7 +763,7 @@ function collectFilteredMopUpCandidates(
     }
 
     readStateCandidates.sort((a, b) => b.lastTs - a.lastTs);
-    const readStateChannelIds = readStateCandidates.slice(0, readStateCap).map(c => c.id);
+    const readStateChannelIds = readStateCandidates.map(c => c.id);
 
     // Priority 2: Friends & DM-probable affinities
     const userSet = new Set<string>();
@@ -906,6 +905,7 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
     let newlyAdded = 0;
     let rateLimitHits = 0;
     let skippedCached = 0;
+    let failedRequests = 0;
     let stoppedReason: string | undefined;
 
     let progressState: ScanProgressState = {
@@ -1148,7 +1148,6 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                     const initialPartitions = chosenDepth === "fast" ? 5 : 10;
                     const topLevelQueue = buildInitialTimelineWindows(uncoveredRanges, initialPartitions);
                     const priorityQueue: TimeWindow[] = [];
-                    let zeroNewStreak = 0;
 
                     while ((topLevelQueue.length > 0 || priorityQueue.length > 0) && phase1Requests < limits.maxRequests) {
                         if (controller.signal.aborted) throw createJobAbortedError();
@@ -1187,7 +1186,6 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                             requestsSent++;
                             phase1Requests++;
 
-                            let batchNewClosed = 0;
                             const tabsObj = res?.body?.tabs ?? {};
                             for (let i = 0; i < batch.length; i++) {
                                 const tabName = SEARCH_TAB_NAMES[i];
@@ -1196,31 +1194,19 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
 
                                 const inspected = inspectSearchTabResult(tabData, currentUserId, knownIdsSet);
                                 const filtered = inspected.entries.filter(e => !openIds.has(e.channelId));
-                                batchNewClosed += mergeAndTrack(filtered);
+                                mergeAndTrack(filtered);
                                 for (const e of inspected.entries) knownIdsSet.add(e.channelId);
 
                                 const children = planNextWindows(batch[i], inspected, limits.minWindowMs);
                                 if (children.length > 0) {
                                     priorityQueue.push(...children);
-                                } else {
-                                    // Window completed (pruned or exhausted to minWindowMs) -> record coverage
+                                } else if (inspected.totalResults <= inspected.messageCount) {
+                                    // Every message in the window was read -> record coverage
                                     recordCoveredRange({
                                         startMs: batch[i].startMs,
                                         endMs: batch[i].endMs,
                                         depth: chosenDepth,
                                     });
-                                }
-                            }
-
-                            // Diminishing-returns early stop in Fast mode once top-level spans finish
-                            if (chosenDepth === "fast" && topLevelQueue.length === 0) {
-                                if (batchNewClosed === 0) {
-                                    zeroNewStreak++;
-                                    if (zeroNewStreak >= 4) {
-                                        break;
-                                    }
-                                } else {
-                                    zeroNewStreak = 0;
                                 }
                             }
                         } catch (err: unknown) {
@@ -1234,6 +1220,7 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                             }
                             requestsSent++;
                             phase1Requests++;
+                            failedRequests++;
                             logger.warn(`Timeline batch skipped: ${extractErrorMessage(err)}`);
                         }
                     }
@@ -1243,7 +1230,7 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
 
         // Phase 2: Filtered Mop-Up (runs AFTER Phase 1 so already-discovered DMs are skipped)
         if (!authBlocked) {
-            const mopUp = collectFilteredMopUpCandidates(currentUserId, openIds, limits.readStateCap);
+            const mopUp = collectFilteredMopUpCandidates(currentUserId, openIds);
             skippedCached += mopUp.skippedCached;
 
             // Only fetch v2 affinities remotely if UserAffinitiesStore was not already hydrated
@@ -1345,6 +1332,8 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                         const status = extractHttpStatus(err);
                         if (status === 403 || status === 404) {
                             negChannelsToRecord.push(chId);
+                        } else {
+                            failedRequests++;
                         }
                     }
                 });
@@ -1357,8 +1346,6 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
             if (!authBlocked && mopUp.knownUserIds.length > 0) {
                 const negUsersToRecord: string[] = [];
                 let skipAffinities = false;
-                let probesCompleted = 0;
-                let notFoundCount = 0;
                 const knownRecipients = new Set(
                     getArchiveSnapshot().entries.map(e => e.recipientId).filter((id): id is string => Boolean(id))
                 );
@@ -1377,7 +1364,6 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                             hooks
                         );
                         requestsSent++;
-                        probesCompleted++;
                         const raw = res?.body;
                         if (raw?.id && (raw.type === 1 || raw.type === 3)) {
                             const entry = buildEntryFromRestChannel(raw, currentUserId, "affinity", uid);
@@ -1400,19 +1386,15 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
                             return;
                         }
                         requestsSent++;
-                        probesCompleted++;
                         const status = extractHttpStatus(err);
                         if (status === 405) {
                             skipAffinities = true;
                             return;
                         }
                         if (status === 404) {
-                            notFoundCount++;
                             negUsersToRecord.push(uid);
-                            // Abort early if endpoint is returning >80% 404s after 10 probes
-                            if (probesCompleted >= 10 && notFoundCount / probesCompleted > 0.8) {
-                                skipAffinities = true;
-                            }
+                        } else {
+                            failedRequests++;
                         }
                     }
                 });
@@ -1431,6 +1413,7 @@ export async function startDiscoveryScan(options?: DiscoveryDepth | ScanOptions)
         const deletedNow = countDeletedAccounts();
         const durationMs = Date.now() - startedAtMs;
         const summaryLabel = stoppedReason
+            || (failedRequests > 0 ? `Scan finished with ${failedRequests} failed requests. Search again to retry them. ${totalNow} archived DMs (+${newlyAdded} new).` : "")
             || `Scan complete in ${(durationMs / 1000).toFixed(1)}s: ${totalNow} archived DMs (+${newlyAdded} new, ${deletedNow} deleted).`;
 
         emit({

@@ -45,8 +45,8 @@ export interface ArchiveManagePopoverProps {
 }
 
 const DEPTH_OPTIONS: readonly { id: DiscoveryDepth; label: string; hint: string }[] = [
-    { id: "fast", label: "Fast", hint: "~10–25s" },
-    { id: "deep", label: "Deep", hint: "~45–110s" },
+    { id: "fast", label: "Fast", hint: "coarser" },
+    { id: "deep", label: "Deep", hint: "finer" },
     { id: "exhaustive", label: "Exhaustive", hint: "Full sweep" },
 ];
 

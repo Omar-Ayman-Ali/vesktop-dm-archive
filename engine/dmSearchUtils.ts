@@ -46,7 +46,6 @@ export interface SearchTabInspection {
 export interface DepthLimits {
     minWindowMs: number;
     maxRequests: number;
-    readStateCap: number;
     label: string;
 }
 
@@ -75,22 +74,19 @@ export function getDepthLimits(depth: DiscoveryDepth): DepthLimits {
             return {
                 minWindowMs: MINUTE_MS,
                 maxRequests: 2500,
-                readStateCap: 400,
                 label: "Exhaustive Scan",
             };
         case "deep":
             return {
                 minWindowMs: 6 * HOUR_MS,
-                maxRequests: 180,
-                readStateCap: 200,
+                maxRequests: 2500,
                 label: "Deep Scan",
             };
         case "fast":
         default:
             return {
                 minWindowMs: 2 * DAY_MS,
-                maxRequests: 35,
-                readStateCap: 60,
+                maxRequests: 2500,
                 label: "Fast Sweep",
             };
     }
@@ -675,7 +671,7 @@ export function inspectSearchTabResult(
     }
 
     const totalResultsRaw = Number(tabData?.total_results);
-    const totalResults = Number.isFinite(totalResultsRaw) ? totalResultsRaw : messageCount;
+    const totalResults = Number.isFinite(totalResultsRaw) ? totalResultsRaw : messageCount >= 25 ? messageCount + 1 : messageCount;
 
     return {
         entries,
