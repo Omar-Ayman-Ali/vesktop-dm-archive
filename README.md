@@ -1,18 +1,23 @@
 # DMArchive
 
-**Find the DMs you closed, even with deleted accounts, and browse them without reopening them.**
+**Find the DMs you closed, even with deleted accounts, and read them without reopening them.**
 
-A [Vencord](https://github.com/Vendicated/Vencord) / [Vesktop](https://github.com/Vencord/Vesktop) userplugin that adds a **DM Archive** page under **Friends**.
+![A scan fills the DM Archive list, the list is filtered to deleted accounts and searched, and an old chat opens](demo.gif)
+
+<sub>The real interface with made-up chats and a simulated scan. Real scans take longer.</sub>
+
+Closing a DM on Discord hides it, and there is no list of the ones you closed. DMArchive is a [Vencord](https://github.com/Vendicated/Vencord) / [Vesktop](https://github.com/Vencord/Vesktop) userplugin that finds those chats and lists them on a **DM Archive** page under **Friends**.
 
 > [!WARNING]
 > **Use this at your own risk.** Scans send automated requests from your account, which can break Discord's Terms of Service and may get it limited or banned. Scans are paced and stop if Discord asks for a CAPTCHA, but that does not remove the risk.
 
-[Install](#install) · [Features](#features) · [Settings](#settings) · [How it works](#how-it-works)
+[Features](#features) · [Install](#install) · [Use it](#use-it) · [Settings](#settings) · [How it works](#how-it-works)
 
 ## Features
 
-- **Find old chats:** closed DMs, group DMs and conversations with deleted accounts, in one searchable list.
-- **Read without reopening:** opening an archived chat doesn't add it back to your open DMs on Discord. To bring one back, right-click it and choose **Re-open in Discord Open DMs**.
+- **Find old chats:** closed DMs, group DMs and conversations with deleted accounts, all in one list.
+- **Search and filter:** search by name, username, year, note or ID, or show only deleted, closed or group chats.
+- **Read without reopening:** opening an archived chat doesn't add it back to your open DMs. To bring one back, right-click it and choose **Re-open in Discord Open DMs**.
 - **Browse side by side:** Split View keeps the list next to the chat, so you never lose your place.
 - **Control the scan:** pause, resume or stop it while results appear live. Later scans skip what's already covered.
 - **Fill in the gaps:** import your Discord Data Package, or add a channel or user ID by hand.
