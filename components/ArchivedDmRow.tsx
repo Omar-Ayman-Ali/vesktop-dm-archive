@@ -39,6 +39,8 @@ export const SPLIT_ROW_HEIGHT = 54;
 export interface ArchivedDmRowProps {
     entry: ArchivedDmEntry;
     viewMode: ArchiveViewMode;
+    /** Rows sit under year headings, so their date can show the day instead of repeating the year */
+    groupedByYear?: boolean;
     isCurrentChannel: boolean;
     isKeyboardFocused: boolean;
     onHoverFocus?: () => void;
@@ -223,6 +225,7 @@ function openRowContextMenu(e: React.MouseEvent, entry: ArchivedDmEntry, onOpen:
 function ArchivedDmRowInner({
     entry,
     viewMode,
+    groupedByYear,
     isCurrentChannel,
     isKeyboardFocused,
     onHoverFocus,
@@ -244,12 +247,16 @@ function ArchivedDmRowInner({
         setImgFailed(false);
     }, [avatarUrl]);
 
-    const dateLabel = showDateLabels ? formatCompactDate(entry.lastActivityMs) : "";
+    const compactDate = showDateLabels ? formatCompactDate(entry.lastActivityMs) : "";
+    const dateLabel = groupedByYear && /^\d{4}$/.test(compactDate)
+        ? new Date(entry.lastActivityMs).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        : compactDate;
     const exactDate = formatExactDate(entry.lastActivityMs);
     const inlineUsername = getInlineUsername(entry);
     const secondaryLine = getSecondaryLine(entry, Boolean(showSourceBadges));
 
-    const badgeLabel = showSourceBadges
+    // The split drawer is narrow and nearly every row is "Closed", so only the exceptions get a pill there
+    const badgeLabel = showSourceBadges && !(isSplit && !entry.isDeletedAccount && !entry.isGroupDm)
         ? entry.isDeletedAccount
             ? "Deleted"
             : entry.isGroupDm
@@ -334,9 +341,9 @@ function ArchivedDmRowInner({
 
             <div className="vc-da-row-body">
                 <div className="vc-da-row-line1">
-                    <span className="vc-da-row-name">{entry.displayName}</span>
+                    <span className="vc-da-row-name" dir="auto">{entry.displayName}</span>
                     {!isSplit && inlineUsername && (
-                        <span className="vc-da-row-handle">{inlineUsername}</span>
+                        <span className="vc-da-row-handle" dir="auto">{inlineUsername}</span>
                     )}
                     {badgeLabel && (
                         <span className={classes("vc-da-badge", badgeClass)}>{badgeLabel}</span>
@@ -344,6 +351,7 @@ function ArchivedDmRowInner({
                 </div>
                 <div className="vc-da-row-line2">
                     <span
+                        dir="auto"
                         className={classes(
                             "vc-da-row-subtext",
                             entry.lastMessageSnippet && "vc-da-row-snippet",
@@ -371,37 +379,37 @@ function ArchivedDmRowInner({
                             <button
                                 type="button"
                                 className="vc-da-action-circle"
-                                title="Open Chat"
+                                title="Open chat"
                                 aria-label={`Open chat with ${entry.displayName}`}
                                 onClick={e => {
                                     e.stopPropagation();
                                     handleOpen();
                                 }}
                             >
-                                <OpenChatIcon width={14} height={14} />
+                                <OpenChatIcon width={16} height={16} />
                             </button>
                             {!isSplit && (
                                 <button
                                     type="button"
                                     className="vc-da-action-circle"
-                                    title="Refresh Chat Metadata"
+                                    title="Refresh chat details"
                                     aria-label={`Refresh metadata for ${entry.displayName}`}
                                     onClick={e => {
                                         e.stopPropagation();
                                         triggerRefreshEntry(entry.channelId);
                                     }}
                                 >
-                                    <RefreshIcon width={14} height={14} />
+                                    <RefreshIcon width={16} height={16} />
                                 </button>
                             )}
                             <button
                                 type="button"
                                 className="vc-da-action-circle"
-                                title="More Actions"
+                                title="More actions"
                                 aria-label={`More actions for ${entry.displayName}`}
                                 onClick={e => openRowContextMenu(e, entry, handleOpen)}
                             >
-                                <MoreHorizontalIcon width={14} height={14} />
+                                <MoreHorizontalIcon width={16} height={16} />
                             </button>
                         </div>
                     </>

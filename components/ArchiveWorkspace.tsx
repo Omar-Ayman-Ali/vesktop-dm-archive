@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { classes } from "@utils/misc";
 import {
@@ -306,6 +307,13 @@ function ArchiveWorkspaceContent() {
             const inTextarea = target?.tagName === "TEXTAREA";
             const inSearchInput = target === searchInputRef.current;
 
+            // Leave Discord's own text fields alone (the chat box stays usable beside the split view)
+            const typing = target?.isContentEditable || inTextarea || target?.tagName === "INPUT";
+            if (typing && !panelRef.current?.contains(target)) return;
+            // A focused button or menu keeps Enter; the sort menu also keeps its arrow keys
+            if (ev.key === "Enter" && (target?.tagName === "BUTTON" || target?.tagName === "SELECT")) return;
+            if (target?.tagName === "SELECT" && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) return;
+
             if (ev.key === "Escape") {
                 ev.preventDefault();
                 ev.stopPropagation();
@@ -476,64 +484,32 @@ function ArchiveWorkspaceContent() {
                 </div>
 
                 <div className="vc-da-topbar-right">
-                    {!scanActive ? (
+                    {!scanActive && (
                         <button
                             type="button"
                             className="vc-da-scan-cta"
                             onClick={handleQuickScan}
-                            title={`Scan for closed & deleted DMs (${depth}, ${incremental ? "incremental" : "full"})`}
+                            title={`Scan for closed & deleted DMs (${depth}, ${incremental ? "new history only" : "rescan everything"})`}
+                            aria-label="Scan for closed and deleted DMs"
                         >
-                            <ScanIcon width={14} height={14} />
+                            <ScanIcon width={16} height={16} />
                             {!isSplit && <span>Scan</span>}
                         </button>
-                    ) : (
-                        <div className="vc-da-scan-mini-controls">
-                            {scanPaused ? (
-                                <button
-                                    type="button"
-                                    className="vc-da-icon-btn vc-da-icon-btn-primary"
-                                    onClick={resumeDiscoveryScan}
-                                    title="Resume scan"
-                                    aria-label="Resume scan"
-                                >
-                                    <PlayIcon width={13} height={13} />
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    className="vc-da-icon-btn"
-                                    onClick={pauseDiscoveryScan}
-                                    title="Pause scan"
-                                    aria-label="Pause scan"
-                                >
-                                    <PauseIcon width={13} height={13} />
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                className="vc-da-icon-btn vc-da-icon-btn-danger"
-                                onClick={cancelDiscoveryScan}
-                                title="Stop scan"
-                                aria-label="Stop scan"
-                            >
-                                <StopIcon width={13} height={13} />
-                            </button>
-                        </div>
                     )}
 
                     <button
                         type="button"
                         className={classes("vc-da-icon-btn", isSplit && "vc-da-icon-btn-active")}
                         onClick={toggleSplitMode}
-                        title={isSplit ? "Expand to Full View" : "Dock beside chat (Split View)"}
+                        title={isSplit ? "Expand to full view" : "Dock beside chat"}
                         aria-label={
-                            isSplit ? "Expand to Full View" : "Dock beside chat (Split View)"
+                            isSplit ? "Expand to full view" : "Dock beside chat"
                         }
                     >
                         {isSplit ? (
-                            <ExpandViewIcon width={15} height={15} />
+                            <ExpandViewIcon width={16} height={16} />
                         ) : (
-                            <SplitViewIcon width={15} height={15} />
+                            <SplitViewIcon width={16} height={16} />
                         )}
                     </button>
 
@@ -545,11 +521,11 @@ function ArchiveWorkspaceContent() {
                                 workspace.managePopoverOpen && "vc-da-icon-btn-active",
                             )}
                             onClick={() => setManagePopoverOpen(!workspace.managePopoverOpen)}
-                            title="Scan depth, Enrich, Import Data Package & Manage"
+                            title="Scan and manage"
                             aria-label="Scan and manage options"
                             aria-expanded={workspace.managePopoverOpen}
                         >
-                            <SlidersIcon width={15} height={15} />
+                            <SlidersIcon width={16} height={16} />
                         </button>
 
                         {workspace.managePopoverOpen && (
@@ -591,7 +567,7 @@ function ArchiveWorkspaceContent() {
                             placeholder={
                                 isSplit
                                     ? "Search archived DMs..."
-                                    : "Search archived DMs by name, @username, year, note, or ID..."
+                                    : "Search by name, @username, year, note or ID..."
                             }
                             aria-label="Search archived DMs"
                             spellCheck={false}
@@ -670,7 +646,7 @@ function ArchiveWorkspaceContent() {
                     )}
                 >
                     <div className="vc-da-live-banner-top">
-                        <div className="vc-da-live-banner-status">
+                        <div className="vc-da-live-banner-status" role={scan.phase === "error" ? "alert" : "status"}>
                             {(scanActive || isEnriching) && (
                                 <span
                                     className={classes(
@@ -680,11 +656,11 @@ function ArchiveWorkspaceContent() {
                                     aria-hidden="true"
                                 />
                             )}
-                            <span className="vc-da-live-banner-text">
+                            <span className="vc-da-live-banner-text" dir="auto">
                                 {isEnriching && !scanActive
-                                    ? `Enriching metadata (${enrich.done.toLocaleString()} / ${enrich.total.toLocaleString()})...`
+                                    ? `Fetching names (${enrich.done.toLocaleString()} of ${enrich.total.toLocaleString()})...`
                                     : scan.phase === "rate_limited" && waitLabel
-                                      ? `Rate limited — waiting ${waitLabel} (${scan.discoveredTotal.toLocaleString()} found)`
+                                      ? `Rate limited. Waiting ${waitLabel}`
                                       : scan.errorMessage
                                         ? scan.errorMessage
                                         : scan.stageLabel || `Scan ${scan.phase}`}
@@ -692,21 +668,32 @@ function ArchiveWorkspaceContent() {
                         </div>
 
                         <div className="vc-da-live-banner-right">
-                            <span className="vc-da-live-banner-meta">
-                                {isEnriching && !scanActive
-                                    ? `${enrichPercent}%`
-                                    : `${scan.discoveredTotal.toLocaleString()} found${scan.newlyAdded > 0 ? ` (+${scan.newlyAdded.toLocaleString()} new)` : ""}${scan.deletedAccountsFound > 0 ? ` · ${scan.deletedAccountsFound} deleted` : ""}`}
-                            </span>
-
                             {isEnriching && !scanActive ? (
-                                <button
-                                    type="button"
-                                    className="vc-da-banner-btn"
-                                    onClick={cancelMetadataEnrichment}
-                                >
+                                <Button variant="secondary" size="xs" onClick={cancelMetadataEnrichment}>
                                     Cancel
-                                </button>
-                            ) : !scanActive ? (
+                                </Button>
+                            ) : scanActive ? (
+                                <>
+                                    <Button
+                                        variant={scanPaused ? "primary" : "secondary"}
+                                        size="xs"
+                                        onClick={scanPaused ? resumeDiscoveryScan : pauseDiscoveryScan}
+                                    >
+                                        <span className="vc-da-btn-inline">
+                                            {scanPaused
+                                                ? <PlayIcon width={12} height={12} />
+                                                : <PauseIcon width={12} height={12} />}
+                                            <span>{scanPaused ? "Resume" : "Pause"}</span>
+                                        </span>
+                                    </Button>
+                                    <Button variant="dangerSecondary" size="xs" onClick={cancelDiscoveryScan}>
+                                        <span className="vc-da-btn-inline">
+                                            <StopIcon width={12} height={12} />
+                                            <span>Stop scan</span>
+                                        </span>
+                                    </Button>
+                                </>
+                            ) : (
                                 <button
                                     type="button"
                                     className="vc-da-banner-dismiss"
@@ -718,14 +705,27 @@ function ArchiveWorkspaceContent() {
                                     title="Dismiss"
                                     aria-label="Dismiss scan summary"
                                 >
-                                    <CloseIcon width={13} height={13} />
+                                    <CloseIcon width={16} height={16} />
                                 </button>
-                            ) : null}
+                            )}
                         </div>
                     </div>
 
+                    <span className="vc-da-live-banner-meta">
+                        {isEnriching && !scanActive
+                            ? `${enrichPercent}%`
+                            : `${scan.discoveredTotal.toLocaleString()} found${scan.newlyAdded > 0 ? ` (+${scan.newlyAdded.toLocaleString()} new)` : ""}${scan.deletedAccountsFound > 0 ? ` · ${scan.deletedAccountsFound} deleted` : ""}`}
+                    </span>
+
                     {(scanActive || isEnriching) && (
-                        <div className="vc-da-progress-track">
+                        <div
+                            className="vc-da-progress-track"
+                            role="progressbar"
+                            aria-label={scanActive ? "Scan progress" : "Name fetch progress"}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={isEnriching && !scanActive ? enrichPercent : scanPercent}
+                        >
                             <div
                                 className={classes(
                                     "vc-da-progress-fill",

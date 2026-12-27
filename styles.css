@@ -200,6 +200,7 @@
 }
 
 .vc-da-workspace {
+    container-type: inline-size;
     position: fixed;
     z-index: 102;
     display: flex;
@@ -368,12 +369,6 @@
     background: var(--control-primary-background-hover, var(--brand-560, #4752c4));
 }
 
-.vc-da-scan-mini-controls {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
 .vc-da-icon-btn {
     appearance: none;
     display: inline-flex;
@@ -401,25 +396,6 @@
 .vc-da-icon-btn-active {
     background: var(--background-mod-normal, var(--background-modifier-selected));
     color: var(--interactive-text-active, var(--text-strong));
-}
-
-.vc-da-icon-btn-primary {
-    background: var(--control-primary-background-default, var(--brand-500, #5865f2));
-    color: var(--control-primary-text-default, #ffffff);
-}
-
-.vc-da-icon-btn-primary:hover {
-    background: var(--control-primary-background-hover, var(--brand-560, #4752c4));
-    color: var(--control-primary-text-default, #ffffff);
-}
-
-.vc-da-icon-btn-danger {
-    color: var(--text-feedback-critical, var(--status-danger, #f23f43));
-}
-
-.vc-da-icon-btn-danger:hover {
-    background: color-mix(in srgb, var(--status-danger, #da373c) 18%, transparent);
-    color: var(--text-feedback-critical, var(--status-danger, #f23f43));
 }
 
 /* Search & Sort Bar */
@@ -611,6 +587,7 @@
 
 .vc-da-live-banner-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -622,16 +599,14 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 200px;
 }
 
 .vc-da-live-banner-text {
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-strong, var(--header-primary));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .vc-da-live-banner-right {
@@ -644,19 +619,6 @@
 .vc-da-live-banner-meta {
     font-size: 12px;
     color: var(--text-subtle, var(--text-muted));
-    white-space: nowrap;
-}
-
-.vc-da-banner-btn {
-    appearance: none;
-    padding: 2px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--border-subtle, var(--background-modifier-accent));
-    background: var(--control-secondary-background-default, transparent);
-    color: var(--text-default, var(--text-normal));
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 .vc-da-banner-dismiss {
@@ -664,8 +626,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border: none;
     border-radius: 5px;
     background: transparent;
@@ -708,10 +670,8 @@
     justify-content: space-between;
     gap: 10px;
     padding: 4px 20px 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
     color: var(--text-muted);
     border-bottom: 1px solid var(--border-subtle, var(--background-modifier-accent));
     user-select: none;
@@ -722,8 +682,6 @@
 }
 
 .vc-da-kbd-hints {
-    text-transform: none;
-    letter-spacing: normal;
     font-weight: 500;
     opacity: 0.8;
 }
@@ -784,10 +742,8 @@
 }
 
 .vc-da-year-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--text-muted);
     flex-shrink: 0;
 }
@@ -927,7 +883,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex-shrink: 1;
+    min-width: 0;
+    /* give way to the display name first */
+    flex-shrink: 100;
 }
 
 .vc-da-badge {
@@ -959,6 +917,13 @@
     display: flex;
     align-items: center;
     min-width: 0;
+}
+
+/* dir="auto" picks the reading direction; keep the column edge where it is */
+.vc-da-row-name,
+.vc-da-row-handle,
+.vc-da-row-subtext {
+    text-align: left;
 }
 
 .vc-da-row-subtext {
@@ -999,14 +964,28 @@
 }
 
 .vc-da-row:hover .vc-da-row-actions,
+.vc-da-row:focus-within .vc-da-row-actions,
 .vc-da-row-focused .vc-da-row-actions {
     opacity: 1;
     pointer-events: auto;
 }
 
 .vc-da-row-split:hover .vc-da-row-date,
+.vc-da-row-split:focus-within .vc-da-row-date,
 .vc-da-row-split.vc-da-row-focused .vc-da-row-date {
     display: none;
+}
+
+/* The narrow drawer can't spare a column for hidden buttons, so they float over the row's end */
+.vc-da-row-split .vc-da-row-actions {
+    position: absolute;
+    right: 8px;
+}
+
+.vc-da-row-split:hover .vc-da-row-body,
+.vc-da-row-split:focus-within .vc-da-row-body,
+.vc-da-row-split.vc-da-row-focused .vc-da-row-body {
+    padding-right: 68px;
 }
 
 .vc-da-action-circle {
@@ -1077,13 +1056,13 @@
 
 .vc-da-empty-heading {
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-strong, var(--header-primary));
 }
 
 .vc-da-empty-sub {
     max-width: 400px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.45;
     color: var(--text-subtle, var(--text-muted));
 }
@@ -1143,8 +1122,8 @@
 }
 
 .vc-da-manage-title {
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--text-strong, var(--header-primary));
 }
 
@@ -1160,10 +1139,8 @@
 }
 
 .vc-da-manage-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--text-muted);
 }
 
@@ -1199,13 +1176,10 @@
     border-color: var(--border-normal, var(--interactive-hover));
 }
 
-.vc-da-depth-option-active {
-    background: color-mix(
-        in srgb,
-        var(--brand-500, #5865f2) 18%,
-        var(--background-base-low, transparent)
-    );
-    border-color: var(--control-primary-background-default, var(--brand-500, #5865f2));
+.vc-da-depth-option-active,
+.vc-da-depth-option-active:hover:not(:disabled) {
+    background: var(--background-mod-strong, var(--background-modifier-selected));
+    border-color: var(--border-strong, var(--interactive-normal));
 }
 
 .vc-da-depth-option:disabled {
@@ -1244,8 +1218,8 @@
 }
 
 .vc-da-mode-pill-active {
-    background: var(--background-mod-normal, var(--background-modifier-selected));
-    border-color: var(--border-normal, var(--background-modifier-accent));
+    background: var(--background-mod-strong, var(--background-modifier-selected));
+    border-color: var(--border-strong, var(--interactive-normal));
     color: var(--text-strong, var(--header-primary));
 }
 
@@ -1291,6 +1265,7 @@
 
 .vc-da-manage-footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
@@ -1300,4 +1275,103 @@
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+/* ============================================================================
+ * Keyboard focus, narrow widths, reduced motion
+ * ============================================================================ */
+
+.vc-da-nav-btn:focus-visible,
+.vc-da-tab:focus-visible,
+.vc-da-split-tab:focus-visible,
+.vc-da-scan-cta:focus-visible,
+.vc-da-icon-btn:focus-visible,
+.vc-da-search-clear:focus-visible,
+.vc-da-sort-select:focus-visible,
+.vc-da-banner-dismiss:focus-visible,
+.vc-da-action-circle:focus-visible,
+.vc-da-depth-option:focus-visible,
+.vc-da-mode-pill:focus-visible {
+    outline: 2px solid var(--border-focus, var(--brand-500, #5865f2));
+    outline-offset: 2px;
+}
+
+/* The tab strip clips anything drawn outside it */
+.vc-da-tabs .vc-da-tab:focus-visible {
+    outline-offset: -2px;
+}
+
+@container (max-width: 720px) {
+    .vc-da-topbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        row-gap: 8px;
+    }
+
+    /* Let the filter tabs take a row of their own instead of scrolling out of sight */
+    .vc-da-topbar-left {
+        display: contents;
+    }
+
+    .vc-da-topbar-title {
+        flex: 1;
+    }
+
+    .vc-da-topbar-divider {
+        display: none;
+    }
+
+    .vc-da-tabs {
+        order: 1;
+        flex-basis: 100%;
+        flex-wrap: wrap;
+    }
+
+    .vc-da-kbd-hints {
+        display: none;
+    }
+}
+
+.vc-da-search-input {
+    min-height: 24px;
+}
+
+.vc-da-search-clear {
+    min-width: 24px;
+    min-height: 24px;
+}
+
+.vc-da-row-date,
+.vc-da-tab-count,
+.vc-da-live-banner-status {
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-da-list-scroller,
+.vc-da-manage-popover {
+    overscroll-behavior: contain;
+}
+
+/* Arrow keys move this highlight, so it lands without a fade */
+.vc-da-row-focused,
+.vc-da-row-focused .vc-da-row-actions {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-da-pulse-dot,
+    .vc-da-titlebar-dot {
+        animation: none;
+    }
+
+    .vc-da-spinner {
+        animation-duration: 2s;
+    }
+
+    .vc-da-progress-fill,
+    .vc-da-row-actions {
+        transition: none;
+    }
 }

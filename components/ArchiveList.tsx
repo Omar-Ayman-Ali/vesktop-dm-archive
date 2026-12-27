@@ -218,32 +218,32 @@ function ArchiveListInner({
                         ? "No archived DMs match your filter"
                         : scanActive
                           ? "Scanning your DM history..."
-                          : "Find your closed, old & deleted DMs"}
+                          : "Find your closed, old and deleted DMs"}
                 </div>
                 <div className="vc-da-empty-sub">
                     {hasActiveFilter
-                        ? "Try clearing your search query or switching to All tabs."
-                        : "Discovery is 100% read-only and never modifies or evicts your open Discord DMs."}
+                        ? "Clear the search or switch back to All."
+                        : "Scanning only reads. It never changes or closes your open DMs."}
                 </div>
                 <div className="vc-da-empty-actions">
                     {hasActiveFilter ? (
                         <Button variant="secondary" size="small" onClick={onClearFilters}>
-                            Clear Filter
+                            Clear filters
                         </Button>
                     ) : (
                         <>
                             {!scanActive && (
                                 <Button variant="primary" size="small" onClick={onStartQuickScan}>
                                     <span className="vc-da-btn-inline">
-                                        <ScanIcon width={14} height={14} />
-                                        <span>Scan My DMs Now</span>
+                                        <ScanIcon width={16} height={16} />
+                                        <span>Scan my DMs</span>
                                     </span>
                                 </Button>
                             )}
                             <Button variant="secondary" size="small" onClick={onOpenManage}>
                                 <span className="vc-da-btn-inline">
-                                    <UploadIcon width={14} height={14} />
-                                    <span>Import Data Package / Add ID</span>
+                                    <UploadIcon width={16} height={16} />
+                                    <span>Import or add by ID</span>
                                 </span>
                             </Button>
                         </>
@@ -303,6 +303,7 @@ function ArchiveListInner({
                             <ArchivedDmRow
                                 entry={item.entry}
                                 viewMode={viewMode}
+                                groupedByYear={sortMode === "recent" || sortMode === "oldest"}
                                 isCurrentChannel={currentChannelId === item.entry.channelId}
                                 isKeyboardFocused={focusedIndex === item.entryIndex}
                                 onHoverFocus={() => onFocusedIndexChange(item.entryIndex)}

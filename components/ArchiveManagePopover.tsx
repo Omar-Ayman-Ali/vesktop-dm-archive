@@ -191,9 +191,9 @@ function ArchiveManagePopoverInner({
         openModal(confirmProps => (
             <ConfirmModal
                 {...confirmProps}
-                title="Reset DM Archive?"
+                title="Reset the DM archive?"
                 subtitle="This clears all cached archived DMs and scan history from IndexedDB on this device. Your actual Discord messages and open DMs are never touched."
-                confirmText="Reset Archive"
+                confirmText="Reset archive"
                 variant="critical"
                 onConfirm={async () => {
                     cancelDiscoveryScan();
@@ -210,7 +210,7 @@ function ArchiveManagePopoverInner({
         <div className="vc-da-manage-popover" role="dialog" aria-label="Manage DM Archive">
             <div className="vc-da-manage-header">
                 <div className="vc-da-manage-title-group">
-                    <span className="vc-da-manage-title">Scan &amp; Manage Archive</span>
+                    <span className="vc-da-manage-title">Scan and manage</span>
                     <span className="vc-da-manage-sub">{lastScanAge}</span>
                 </div>
                 <button
@@ -220,12 +220,12 @@ function ArchiveManagePopoverInner({
                     title="Close panel"
                     aria-label="Close manage panel"
                 >
-                    <CloseIcon width={15} height={15} />
+                    <CloseIcon width={16} height={16} />
                 </button>
             </div>
 
             <div className="vc-da-manage-section">
-                <div className="vc-da-manage-label">Discovery Depth</div>
+                <div className="vc-da-manage-label">Scan depth</div>
                 <div className="vc-da-depth-grid" role="radiogroup" aria-label="Scan depth">
                     {DEPTH_OPTIONS.map(opt => (
                         <button
@@ -258,7 +258,7 @@ function ArchiveManagePopoverInner({
                         )}
                         onClick={() => onIncrementalChange(true)}
                     >
-                        Incremental (Fast)
+                        New history only
                     </button>
                     <button
                         type="button"
@@ -271,7 +271,7 @@ function ArchiveManagePopoverInner({
                         )}
                         onClick={() => onIncrementalChange(false)}
                     >
-                        Full Rescan
+                        Rescan everything
                     </button>
                 </div>
 
@@ -282,8 +282,8 @@ function ArchiveManagePopoverInner({
                     onClick={handleStartScan}
                 >
                     <span className="vc-da-btn-inline">
-                        <ScanIcon width={14} height={14} />
-                        <span>{incremental ? "Run Incremental Scan" : "Run Full Rescan"}</span>
+                        <ScanIcon width={16} height={16} />
+                        <span>Start scan</span>
                     </span>
                 </Button>
             </div>
@@ -291,7 +291,7 @@ function ArchiveManagePopoverInner({
             <div className="vc-da-manage-divider" />
 
             <div className="vc-da-manage-section">
-                <div className="vc-da-manage-label">Metadata &amp; Import</div>
+                <div className="vc-da-manage-label">Names and import</div>
                 <div className="vc-da-manage-actions">
                     {!isEnriching ? (
                         <Button
@@ -304,9 +304,9 @@ function ArchiveManagePopoverInner({
                             }}
                         >
                             <span className="vc-da-btn-inline">
-                                <RefreshIcon width={14} height={14} />
+                                <RefreshIcon width={16} height={16} />
                                 <span>
-                                    Enrich Missing Names ({counts.unenriched.toLocaleString()})
+                                    Fetch missing names ({counts.unenriched.toLocaleString()})
                                 </span>
                             </span>
                         </Button>
@@ -316,7 +316,7 @@ function ArchiveManagePopoverInner({
                             size="small"
                             onClick={cancelMetadataEnrichment}
                         >
-                            Cancel Enrichment
+                            Stop fetching names
                         </Button>
                     )}
 
@@ -327,9 +327,9 @@ function ArchiveManagePopoverInner({
                         onClick={() => void handleImportDataPackage()}
                     >
                         <span className="vc-da-btn-inline">
-                            <UploadIcon width={14} height={14} />
+                            <UploadIcon width={16} height={16} />
                             <span>
-                                {importing ? "Importing..." : "Import Data Package (.zip / .json)"}
+                                {importing ? "Importing..." : "Import data package (.zip / .json)"}
                             </span>
                         </span>
                     </Button>
@@ -339,7 +339,7 @@ function ArchiveManagePopoverInner({
                         size="small"
                         onClick={() => setShowManual(v => !v)}
                     >
-                        {showManual ? "Hide Manual ID Input" : "Add by Channel / User ID"}
+                        {showManual ? "Hide ID box" : "Add by channel or user ID"}
                     </Button>
                 </div>
 
@@ -347,6 +347,7 @@ function ArchiveManagePopoverInner({
                     <div className="vc-da-manual-box">
                         <textarea
                             className="vc-da-textarea"
+                            dir="auto"
                             value={manualInput}
                             disabled={resolvingManual}
                             onChange={e => setManualInput(e.target.value)}
@@ -375,7 +376,7 @@ function ArchiveManagePopoverInner({
                         disabled={seeding}
                         onClick={() => void handleSeedLocal()}
                     >
-                        {seeding ? "Seeding..." : "Re-seed Cache"}
+                        {seeding ? "Reading cache..." : "Reload from cache"}
                     </Button>
                     <Button
                         variant="secondary"
@@ -383,11 +384,11 @@ function ArchiveManagePopoverInner({
                         disabled={counts.hidden === 0}
                         onClick={handleUnhideAll}
                     >
-                        Unhide{counts.hidden > 0 ? ` (${counts.hidden})` : ""}
+                        Unhide all{counts.hidden > 0 ? ` (${counts.hidden})` : ""}
                     </Button>
                 </div>
                 <Button variant="dangerSecondary" size="xs" onClick={handleReset}>
-                    Reset
+                    Reset archive
                 </Button>
             </div>
         </div>
